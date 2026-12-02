@@ -37,9 +37,8 @@ AppStore _store() {
     estimateMin: 60,
     due: '2026-10-28',
   );
-  store
-    ..addDayMarker(DayMarkerKind.sleep, wednesday)
-    ..moveDayMarker(DayMarkerKind.sleep, wednesday, 13 * 60);
+  // A sleep line of an older version, so that the day is short.
+  store.repos.settings.set('planner.sleep.${wednesday.string}', '780');
   store.selection = {};
   return store;
 }

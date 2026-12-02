@@ -12,6 +12,7 @@ import 'package:grove/state/state.dart' hide MotionRules;
 
 import '../calendar/day_menu.dart';
 import '../notes/note_editor_pane.dart';
+import '../planner/day_marker_buttons.dart';
 import '../planner/planner_kind.dart';
 import '../planner/planner_view.dart';
 import '../planner/weather_label.dart';
@@ -302,16 +303,25 @@ class SpreadHeader extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 2,
       children: [
-        if (store.weatherFor(day) == null)
-          heading
-        else
-          Row(
-            spacing: 10,
-            children: [
-              Flexible(child: heading),
+        Row(
+          spacing: compact ? 0 : 4,
+          children: [
+            Flexible(child: heading),
+            if (store.weatherFor(day) != null) ...[
+              const SizedBox(width: 6),
               WeatherLabel(store: store, day: day, size: compact ? 13 : 15),
             ],
-          ),
+            for (final kind in DayMarkerKind.values)
+              DayMarkerButton(
+                store: store,
+                kind: kind,
+                day: day,
+                width: compact ? 32 : 28,
+                height: compact ? 32 : 28,
+                iconSize: compact ? 18 : 17,
+              ),
+          ],
+        ),
         Text(
           isToday
               ? SpreadRules.subtitle(

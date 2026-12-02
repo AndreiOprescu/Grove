@@ -1113,3 +1113,9 @@ Format: date · decision · why · how to undo
 - 2026-11-16 · Goals panel: after the Habits "+", the new habit is the open goal (no editor), and its empty subtask line takes the keys, which scrolls it into view; after the Projects "+", the map opens, as before · same as the old lines did; a new habit's next step is to add subtasks · `goals_pane.dart`
 - 2026-11-16 · Goals panel: each half header shows its count, like the Tasks sections; the empty text sits on the left in a dashed box one line high · a centred text can fall between pixels; the dashed box is the Tasks pane's empty look · `goals_pane.dart`
 - 2026-11-16 · Goals panel: the halves stay half and half on short windows and phones, so each shows about 2 rows of a long list · owner chose fixed halves · `goals_pane.dart`
+- 2026-12-02 · Wake and sleep lines: the sun and moon icons next to each date are the main way to set a line; the day menu, the right click and the drag stay · owner found the old ways hard to find; the old "+" above the schedule stays gone · `day_marker_buttons.dart`
+- 2026-12-02 · Wake and sleep lines: a wake-up time is 07:00 to 09:00 and a sleep time is 22:00 to 24:00, both ends too, in steps of 15 minutes · owner rule; night-shift times can no longer be set · `day_marker.dart`
+- 2026-12-02 · Wake and sleep lines: an old line outside these hours keeps its time until the user moves it · do not change stored data without a question · `day_marker.dart`
+- 2026-12-02 · Wake and sleep lines: 24:00 is stored as 1440, and for the sleep reminder it is 00:00 of the next day · the owner's end time is 24 · `sleep_stats.dart`
+- 2026-12-02 · Wake and sleep lines: a right click on empty time offers only a line that may be at that time, and no menu when there is none · a menu item must do what it says · `planner_grid.dart`
+- 2026-12-02 · Wake and sleep lines: narrow week columns put the two icons in a row below the date · no room at the sides · `planner_view.dart`

@@ -336,7 +336,7 @@ void main() {
 
     test('a task that does not fit goes back to the list of today', () {
       final s = store();
-      s.addDayMarker(DayMarkerKind.sleep, today, at: 660);
+      s.repos.settings.set('planner.sleep.${today.string}', '660');
       final o = addTask(s, 'Big', estimate: 120);
       addBlock(s, o, 600, 720);
 
@@ -350,7 +350,7 @@ void main() {
 
     test('a goal block that does not fit gives its subtasks back', () {
       final s = store();
-      s.addDayMarker(DayMarkerKind.sleep, today, at: 660);
+      s.repos.settings.set('planner.sleep.${today.string}', '660');
       final (g, blockId) = addGoalBlock(s, 600, 120);
       final open = s.addGoalSubtaskToBlock(blockId, title: 'Open')!;
 
@@ -365,7 +365,7 @@ void main() {
 
     test('a goal block at 0% that does not fit is removed', () {
       final s = store();
-      s.addDayMarker(DayMarkerKind.sleep, today, at: 660);
+      s.repos.settings.set('planner.sleep.${today.string}', '660');
       final (g, blockId) = addGoalBlock(s, 600, 120);
       final open = s.addGoalSubtaskToBlock(blockId, title: 'Open')!;
       s.selection = {blockId};

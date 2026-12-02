@@ -677,7 +677,8 @@ class PlannerGridState extends State<PlannerGrid> {
   }
 
   /// A right click on empty time: the wake-up line and the sleep line of
-  /// [day] go to the time of the click. A line that is not there is added.
+  /// [day] go to the time of the click, when the line may have that time.
+  /// A line that is not there is added.
   Future<void> _columnMenu(DayKey day, Offset global) async {
     if (_isDragging || _twoFingers) return;
     _closeDraft();
@@ -686,8 +687,12 @@ class PlannerGridState extends State<PlannerGrid> {
     final y = _inViewport(global).dy + _scrollY;
     final minute = DayMarkerRules.snapped(_geo.minute(y));
     final time = PlannerMath.clock(minute);
+    final kinds = DayMarkerKind.values.where(
+      (kind) => DayMarkerRules.allows(kind, minute),
+    );
+    if (kinds.isEmpty) return;
     final action = await _menu<VoidCallback>(global, [
-      for (final kind in DayMarkerKind.values)
+      for (final kind in kinds)
         if (_store.dayMarker(kind, day) == null)
           _item(
             'Add ${kind.lineName} at $time',
