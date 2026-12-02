@@ -64,19 +64,21 @@ extension AppStoreDayMarkers on AppStore {
           'ORDER BY key LIMIT 8',
           [key, DayMarkerRules.prefixEnd(kind)],
         );
-    return found?.minute ?? DayMarkerRules.firstMinute(kind);
+    return found == null
+        ? DayMarkerRules.firstMinute(kind)
+        : DayMarkerRules.clamped(kind, found.minute);
   }
 
   /// Adds the line to [day]. Gives its minute. A line that is there stays
   /// where it is. With [at], the new line starts at that minute, on the grid
-  /// of 15 minutes (a right click on the time of the planner).
+  /// of 15 minutes and inside the times of [kind].
   int? addDayMarker(DayMarkerKind kind, DayKey day, {int? at}) {
     final has = dayMarker(kind, day);
     if (has != null) return has;
     final key = DayMarkerRules.key(kind, day);
     final minute = at == null
         ? newDayMarkerMinute(kind, day)
-        : DayMarkerRules.snapped(at);
+        : DayMarkerRules.clamped(kind, at);
     final m = Mutation('Add ${kind.undoName}')
       ..settings.add((
         key: key,
@@ -87,11 +89,18 @@ extension AppStoreDayMarkers on AppStore {
     return commit(m) ? minute : null;
   }
 
-  /// Puts the line of [day] at [minute], on the grid of the planner. One
-  /// undo step. Does nothing when the day has no such line.
+  /// Puts the line of [day] at [minute]. Adds the line when the day has
+  /// none. One undo step.
+  void setDayMarker(DayMarkerKind kind, DayKey day, int minute) =>
+      dayMarker(kind, day) == null
+      ? addDayMarker(kind, day, at: minute)
+      : moveDayMarker(kind, day, minute);
+
+  /// Puts the line of [day] at [minute], on the grid of the planner and
+  /// inside the times of [kind]. One undo step. Does nothing when the day has no such line.
   void moveDayMarker(DayMarkerKind kind, DayKey day, int minute) {
     final old = dayMarker(kind, day);
-    final next = DayMarkerRules.snapped(minute);
+    final next = DayMarkerRules.clamped(kind, minute);
     if (old == null || old == next) return;
     final key = DayMarkerRules.key(kind, day);
     commit(

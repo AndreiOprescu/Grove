@@ -18,37 +18,8 @@ import 'package:grove/state/state.dart' hide MotionRules;
 import '../theme/grove_theme.dart';
 import '../theme/symbols.dart';
 import 'block_view.dart';
+import 'day_marker_buttons.dart';
 import 'planner_geometry.dart';
-
-/// One line of a menu of the lines. It looks like the lines of the menu of
-/// a block.
-PopupMenuItem<VoidCallback> _menuLine(
-  GroveTheme theme,
-  String label,
-  VoidCallback action,
-) => PopupMenuItem<VoidCallback>(
-  value: action,
-  height: 34,
-  child: Text(label, style: theme.body(13).copyWith(color: theme.ink)),
-);
-
-Future<VoidCallback?> _showLines(
-  BuildContext context,
-  Offset global,
-  List<PopupMenuEntry<VoidCallback>> items,
-) {
-  final theme = GroveTheme.of(context);
-  final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
-  return showMenu<VoidCallback>(
-    context: context,
-    color: theme.solidSurface,
-    position: RelativeRect.fromRect(
-      global & Size.zero,
-      Offset.zero & overlay.size,
-    ),
-    items: items,
-  );
-}
 
 /// A drag of a line that runs now. Nothing is saved until it ends.
 class _LineDrag {
@@ -226,7 +197,11 @@ class _DayMarkerLayerState extends State<DayMarkerLayer> {
                 widget.geo.hourHeight *
                 60)
             .round();
-    final minute = DayMarkerRules.snapped(drag.from + moved);
+    // A line of an older version can be outside its times. It stays there
+    // until the drag is a real one.
+    final minute = DayMarkerRules.snapped(drag.from + moved) == drag.from
+        ? drag.from
+        : DayMarkerRules.clamped(drag.kind, drag.from + moved);
     if (minute == drag.minute) return;
     unawaited(HapticFeedback.selectionClick());
     setState(() => drag.minute = minute);
@@ -270,6 +245,11 @@ class _DayMarkerLayerState extends State<DayMarkerLayer> {
         speed = min(top, (y - (height - edge)) / edge * top);
       }
       if (speed == 0) return;
+      // The line is at its first or last time: it cannot go on.
+      final limit = speed < 0
+          ? DayMarkerRules.earliestOf(drag.kind)
+          : DayMarkerRules.latestOf(drag.kind);
+      if (drag.minute == limit) return;
       final next = (scroll.offset + speed).clamp(
         0.0,
         scroll.position.maxScrollExtent,
@@ -284,15 +264,13 @@ class _DayMarkerLayerState extends State<DayMarkerLayer> {
 
   Future<void> _openMenu(DayMarkerKind kind, DayKey day, Offset global) async {
     if (_drag != null || !widget.canStart()) return;
-    final theme = GroveTheme.of(context);
-    final action = await _showLines(context, global, [
-      _menuLine(
-        theme,
-        'Remove ${kind.lineName}',
-        () => _store.removeDayMarker(kind, day),
-      ),
-    ]);
-    if (mounted) action?.call();
+    await showDayMarkerMenu(
+      context,
+      global,
+      store: _store,
+      kind: kind,
+      day: day,
+    );
   }
 
   void _step(DayMarker marker, int by) => _store.moveDayMarker(
@@ -380,8 +358,12 @@ class _DayMarkerLayerState extends State<DayMarkerLayer> {
       final width = widget.dayWidth(index);
       final y = geo.y(marker.minute).roundToDouble();
 
-      // The line, on whole points. At 00:00 it lies just under the top.
-      final lineTop = max(0.0, y - DayMarkerLayer.lineHeight / 2);
+      // The line, on whole points. At 00:00 it lies just under the top, at
+      // 24:00 just over the bottom.
+      final lineTop = min(
+        max(0.0, y - DayMarkerLayer.lineHeight / 2),
+        geo.totalHeight - DayMarkerLayer.lineHeight,
+      );
       const gripPad =
           (DayMarkerLayer.gripHeight - DayMarkerLayer.lineHeight) / 2;
       lines.add(
@@ -440,10 +422,10 @@ class _DayMarkerLayerState extends State<DayMarkerLayer> {
               label: '${kind.label} line',
               value: time,
               increasedValue: PlannerMath.clock(
-                DayMarkerRules.snapped(marker.minute + PlannerMath.step),
+                DayMarkerRules.clamped(kind, marker.minute + PlannerMath.step),
               ),
               decreasedValue: PlannerMath.clock(
-                DayMarkerRules.snapped(marker.minute - PlannerMath.step),
+                DayMarkerRules.clamped(kind, marker.minute - PlannerMath.step),
               ),
               hint: 'Drag up or down to change the time',
               onTap: () {

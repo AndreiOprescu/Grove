@@ -1,5 +1,6 @@
 // The header of the planner. It must fit at each width, and it has no "+"
-// for the wake-up line and the sleep line: the day menu adds them.
+// for the wake-up line and the sleep line: the icons next to each date add
+// them.
 //
 // The other tests draw text in the test font, where each letter is a
 // square: "Plan my day" is much wider there than in the app. This file
@@ -58,6 +59,22 @@ void main() {
         await tester.pumpAndSettle();
         final error = tester.takeException();
         if (error != null) bad.add('$width: $error');
+        // Each date on the screen has both icons.
+        var shown = 0;
+        for (var i = -2; i <= 4; i++) {
+          final day = wednesday.adding(days: i).string;
+          if (find.byKey(ValueKey('day-header-$day')).evaluate().isEmpty) {
+            continue;
+          }
+          shown++;
+          for (final kind in DayMarkerKind.values) {
+            final icon = find.byKey(
+              ValueKey('day-marker-button-${kind.name}-$day'),
+            );
+            if (icon.evaluate().length != 1) bad.add('$width: $icon');
+          }
+        }
+        expect(shown, greaterThan(0), reason: '$width');
         expect(find.byKey(const ValueKey('day-marker-add')), findsNothing);
       }
       expect(bad, isEmpty);

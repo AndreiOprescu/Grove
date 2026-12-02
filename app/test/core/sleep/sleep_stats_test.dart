@@ -118,6 +118,10 @@ void main() {
       expect(bed([], sleepLine: 30), w(next, 0, 30));
     });
 
+    test('a sleep line at 24:00 is midnight of the next day', () {
+      expect(bed([], sleepLine: 24 * 60), w(next, 0));
+    });
+
     test('no nights and no line give 23:00', () {
       expect(bed([]), w(night, 23));
     });

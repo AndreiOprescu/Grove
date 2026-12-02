@@ -70,10 +70,39 @@ abstract final class DayMarkerRules {
     DayMarkerKind.sleep => 23 * 60,
   };
 
-  /// The latest time of a line: the last step of the day (23:45).
-  static const latest = PlannerMath.dayEnd - PlannerMath.step;
+  /// The first and the last time a line may have: 07:00 to 09:00 for the
+  /// wake-up line, 22:00 to 24:00 for the sleep line. Both ends count.
+  static int earliestOf(DayMarkerKind kind) => switch (kind) {
+    DayMarkerKind.wake => 7 * 60,
+    DayMarkerKind.sleep => 22 * 60,
+  };
+  static int latestOf(DayMarkerKind kind) => switch (kind) {
+    DayMarkerKind.wake => 9 * 60,
+    DayMarkerKind.sleep => PlannerMath.dayEnd,
+  };
 
-  /// On the grid of the planner, and inside the day.
+  /// The times to choose from, every 15 minutes.
+  static List<int> choices(DayMarkerKind kind) => [
+    for (var m = earliestOf(kind); m <= latestOf(kind); m += PlannerMath.step)
+      m,
+  ];
+
+  /// True for a time that a line of [kind] may have.
+  static bool allows(DayMarkerKind kind, int minute) =>
+      minute >= earliestOf(kind) && minute <= latestOf(kind);
+
+  /// On the grid of the planner, and inside the times of [kind].
+  static int clamped(DayMarkerKind kind, int minute) {
+    final m = PlannerMath.snap(minute, step: PlannerMath.step);
+    return m.clamp(earliestOf(kind), latestOf(kind));
+  }
+
+  /// The end of the day (24:00).
+  static const latest = PlannerMath.dayEnd;
+
+  /// On the grid of the planner, and inside the day. A line of an older
+  /// version can have any time of the day. It stays there until the user
+  /// moves it.
   static int snapped(int minute) {
     final m = PlannerMath.snap(minute, step: PlannerMath.step);
     return m < 0 ? 0 : (m > latest ? latest : m);
