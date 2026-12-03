@@ -2,7 +2,6 @@
 // its text, its tags and what links to it.
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:grove/core/model/day_key.dart';
 import 'package:grove/core/model/link.dart';
@@ -394,10 +393,6 @@ class _NoteEditorPaneState extends State<NoteEditorPane> {
         : _store.archiveNote(note.id),
   );
 
-  static bool get _apple =>
-      defaultTargetPlatform == TargetPlatform.macOS ||
-      defaultTargetPlatform == TargetPlatform.iOS;
-
   Widget _menu(GroveTheme theme, Note note) => Builder(
     builder: (context) => IconTap(
       key: const ValueKey('note-menu'),
@@ -409,11 +404,7 @@ class _NoteEditorPaneState extends State<NoteEditorPane> {
         showGroveMenu(context, box.localToGlobal(Offset(0, box.size.height)), [
           MenuLine('Duplicate', () => _store.duplicateNote(note.id)),
           MenuLine('Delete note', () {
-            _store
-              ..deleteNote(note.id)
-              ..showToast(
-                'Note deleted. ${_apple ? '⌘Z' : 'Ctrl+Z'} brings it back.',
-              );
+            _store.deleteNote(note.id);
           }),
         ]);
       },

@@ -571,10 +571,7 @@ void showNotebookMenu(
     MenuLine('Delete notebook', () {
       store
         ..deleteNotebook(book.id)
-        ..showToast(
-          'Notebook deleted. Its notes stay. '
-          '${KeyNames.of('⌘Z')} brings it back.',
-        );
+        ..showToast('Notebook deleted. Its notes stay.', undo: true);
     }),
   ]);
 }

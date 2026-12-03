@@ -43,6 +43,12 @@ abstract class ShellModel implements Listenable {
   /// The short message at the bottom of the window. null is none.
   String? get toast;
 
+  /// The message has an Undo button.
+  bool get toastHasUndo;
+
+  /// The Undo button of the message.
+  void undoToast();
+
   /// Cmd/Ctrl+T: the Planner and the Calendar stay open; any other screen
   /// goes to Today.
   void showToday();
@@ -164,6 +170,12 @@ class LocalShellModel extends ChangeNotifier implements ShellModel {
     _motion = on;
     showToast(on ? 'Motion on' : 'Motion off');
   }
+
+  @override
+  bool get toastHasUndo => false;
+
+  @override
+  void undoToast() {}
 
   @override
   void showToast(String text) {

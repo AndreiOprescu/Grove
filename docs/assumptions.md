@@ -1119,3 +1119,8 @@ Format: date · decision · why · how to undo
 - 2026-12-02 · Wake and sleep lines: 24:00 is stored as 1440, and for the sleep reminder it is 00:00 of the next day · the owner's end time is 24 · `sleep_stats.dart`
 - 2026-12-02 · Wake and sleep lines: a right click on empty time offers only a line that may be at that time, and no menu when there is none · a menu item must do what it says · `planner_grid.dart`
 - 2026-12-02 · Wake and sleep lines: narrow week columns put the two icons in a row below the date · no room at the sides · `planner_view.dart`
+- 2026-12-04 · Visible buttons: each task and subtask row has a "…" button with the row menu, on touch too · owner chose batch A of the usability audit; replaces the F8 line "on a touch screen there is no row menu" · `task_row.dart`
+- 2026-12-04 · Visible buttons: the tick circle keeps its size, its press area is 37 x 36 · easier to hit with the same look · `task_row.dart`
+- 2026-12-04 · Delete message: every delete shows "X deleted" with Undo for 6 seconds; Undo goes away when a newer change is made, so it never undoes the wrong thing · `app_store.dart`
+- 2026-12-04 · Visible buttons: the notebook "…" shows in the list header with the sidebar too; note rows keep only the right click or long press, as the open note has its own "…" · `notes_view.dart`
+- 2026-12-04 · Visible buttons: the branch is made from `feat/wake-sleep-icons` (PR #57) · both change the same pictures

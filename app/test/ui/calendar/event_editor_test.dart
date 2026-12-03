@@ -226,6 +226,8 @@ void main() {
     expect(find.byType(EventEditor), findsNothing);
     expect(store.editingEvent, isNull);
     expect(eventsOf(store), isEmpty);
+    // The message with the Undo button goes away.
+    await tester.pump(const Duration(seconds: 6));
   });
 
   testWidgets('an event can be changed, and Ctrl+Return saves', (tester) async {
@@ -484,6 +486,8 @@ void main() {
     await tapKey(tester, 'event-delete');
     expect(find.byType(EventEditor), findsNothing);
     expect(eventsOf(store), isEmpty);
+    // The message with the Undo button goes away.
+    await tester.pump(const Duration(seconds: 6));
   });
 
   testWidgets('a day of a series asks which events to change', (tester) async {
@@ -725,6 +729,8 @@ void main() {
       await pickDay(tester, '21');
       expect(tester.takeException(), isNull);
       expect(eventsOf(store), isEmpty);
+      // The message with the Undo button goes away.
+      await tester.pump(const Duration(seconds: 6));
     },
   );
 

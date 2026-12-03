@@ -507,6 +507,8 @@ void main() {
       await tester.sendKeyEvent(LogicalKeyboardKey.delete);
       await tester.pumpAndSettle();
       expect(store.blocks(DayRange.single(wednesday)), isEmpty);
+      // The message with the Undo button goes away.
+      await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('N starts a new block in the next free time', (tester) async {

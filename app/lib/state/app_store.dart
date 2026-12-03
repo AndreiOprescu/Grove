@@ -388,6 +388,23 @@ class AppStore extends ChangeNotifier {
 
   Timer? _toastTimer;
 
+  /// The change that the Undo button of the message takes back.
+  Mutation? _toastUndo;
+
+  /// The message has an Undo button. Not when a newer change came after it.
+  bool get toastHasUndo {
+    final m = _toastUndo;
+    return _toast != null &&
+        m != null &&
+        _undoStack.isNotEmpty &&
+        identical(_undoStack.last, m);
+  }
+
+  /// The Undo button of the message.
+  void undoToast() {
+    if (toastHasUndo) undo();
+  }
+
   /// A skill that just reached a new level. The shell shows it for a few
   /// seconds.
   LevelUp? _levelUp;
@@ -673,7 +690,19 @@ class AppStore extends ChangeNotifier {
     }
     _redoStack.clear();
     if (_undoStack.length > 200) _undoStack.removeAt(0);
+    _announceDeletion(m);
     return true;
+  }
+
+  /// A delete says so, with an Undo button.
+  void _announceDeletion(Mutation m) {
+    const prefix = 'Delete ';
+    if (!m.name.startsWith(prefix)) return;
+    final what = m.name.substring(prefix.length).toLowerCase();
+    showToast(
+      '${what[0].toUpperCase()}${what.substring(1)} deleted',
+      undo: true,
+    );
   }
 
   /// Deleting a block also deletes its subtasks (the database does that).
@@ -1063,10 +1092,16 @@ class AppStore extends ChangeNotifier {
     quickAddRequest += 1;
   }
 
-  void showToast(String text) {
+  /// [undo] adds an Undo button for the newest change. Such a message stays
+  /// longer, so there is time to press it.
+  void showToast(String text, {bool undo = false}) {
+    _toastUndo = undo && _undoStack.isNotEmpty ? _undoStack.last : null;
     toast = text;
     _toastTimer?.cancel();
-    _toastTimer = Timer(const Duration(milliseconds: 2200), () => toast = null);
+    _toastTimer = Timer(
+      Duration(milliseconds: _toastUndo == null ? 2200 : 6000),
+      () => toast = null,
+    );
   }
 
   /// The minute of the day now, from [clockOverride] or the real clock.

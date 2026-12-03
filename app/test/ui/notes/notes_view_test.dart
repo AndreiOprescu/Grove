@@ -286,6 +286,8 @@ void main() {
     expect(store.notebooks(), isEmpty);
     expect(store.noteSection, NoteSection.all);
     await endToast(tester);
+    // The message with the Undo button goes away.
+    await tester.pump(const Duration(seconds: 6));
   });
 
   testWidgets('a notebook shows its sections in order, and "Add note to" '
@@ -1139,7 +1141,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(store.note(note.id), isNull);
     expect(store.notes(), hasLength(1));
-    expect(find.textContaining('Note deleted.'), findsOneWidget);
+    expect(find.textContaining('Note deleted'), findsOneWidget);
     await endToast(tester);
     // undo brings it back
     store.undo();
@@ -1176,6 +1178,8 @@ void main() {
     expect(store.note(a.id)!.pinned, isFalse);
     await menu(b.id, 'Delete');
     expect(store.note(b.id), isNull);
+    // The message with the Undo button goes away.
+    await tester.pump(const Duration(seconds: 6));
   });
 
   testWidgets('"Linked here" lists what mentions the note', (tester) async {
@@ -1202,6 +1206,8 @@ void main() {
     expect(find.byType(NoteEditorPane), findsNothing);
     expect(find.text('Your thoughts grow here.'), findsOneWidget);
     expect(tester.takeException(), isNull);
+    // The message with the Undo button goes away.
+    await tester.pump(const Duration(seconds: 6));
   });
 
   testWidgets('a narrow window puts the card of the day under the text', (

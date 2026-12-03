@@ -408,6 +408,8 @@ void main() {
       expect(sub(store, 'Chapter 1').eventId, isNull);
       expect(store.undoName, 'Delete Goal Block');
       await endToast(tester);
+      // The message with the Undo button goes away.
+      await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('the linked note row makes a note of the block', (

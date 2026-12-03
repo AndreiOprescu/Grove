@@ -290,6 +290,8 @@ void main() {
       expect(blocksOfWednesday(store), isEmpty);
       expect(blockFinder(block.id), findsNothing);
       expect(store.undoName, 'Delete Event');
+      // The message with the Undo button goes away.
+      await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('a goal block has its own lines', (tester) async {
@@ -322,6 +324,8 @@ void main() {
       expect(blocksOfWednesday(store), isEmpty);
       expect(blockFinder(id), findsNothing);
       expect(store.undoName, 'Delete Goal Block');
+      // The message with the Undo button goes away.
+      await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('the menu of a selected block works on all selected blocks', (
@@ -358,6 +362,8 @@ void main() {
         {a.id, b.id},
       );
       expect(blockFinder(c.id), findsNothing);
+      // The message with the Undo button goes away.
+      await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('a long press with a finger opens the menu', (tester) async {

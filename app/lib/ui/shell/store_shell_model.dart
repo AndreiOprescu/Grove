@@ -46,6 +46,12 @@ class StoreShellModel implements ShellModel {
   String? get toast => store.toast;
 
   @override
+  bool get toastHasUndo => store.toastHasUndo;
+
+  @override
+  void undoToast() => store.undoToast();
+
+  @override
   void showToday() => store.showToday();
 
   @override

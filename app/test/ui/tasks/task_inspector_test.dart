@@ -589,6 +589,8 @@ void main() {
       expect(store.subtasks('report'), isEmpty);
       expect(store.task('report'), isNotNull);
       await endToast(tester);
+      // The message with the Undo button goes away.
+      await tester.pump(const Duration(seconds: 6));
     });
   });
 
