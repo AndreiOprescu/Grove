@@ -202,7 +202,33 @@ class _TaskRowState extends State<TaskRow> with AutomaticKeepAliveClientMixin {
     ]);
   }
 
+  void _subtaskMenu(TaskItem sub, Offset global) => showGroveMenu(
+    context,
+    global,
+    [MenuLine('Delete Subtask', () => _store.deleteTask(sub.id))],
+  );
+
   // MARK: Pieces
+
+  /// The "…" button: it opens the menu that a right click opens.
+  Widget _more(
+    String key,
+    String label,
+    double side,
+    ValueChanged<Offset> open,
+  ) => Builder(
+    builder: (context) => IconTap(
+      key: ValueKey(key),
+      icon: Icons.more_horiz,
+      label: label,
+      tip: 'More',
+      minSide: side,
+      onTap: () {
+        final box = context.findRenderObject()! as RenderBox;
+        open(box.localToGlobal(Offset(0, box.size.height)));
+      },
+    ),
+  );
 
   /// [on] is the tick of a routine: done today.
   Widget _checkbox(
@@ -210,6 +236,7 @@ class _TaskRowState extends State<TaskRow> with AutomaticKeepAliveClientMixin {
     double size = 17,
     bool linger = false,
     bool? on,
+    EdgeInsets padding = EdgeInsets.zero,
   }) {
     final ticked = on ?? t.isDone;
     final today = on == null ? '' : ' today';
@@ -229,7 +256,11 @@ class _TaskRowState extends State<TaskRow> with AutomaticKeepAliveClientMixin {
           key: ValueKey('check-${t.id}'),
           behavior: HitTestBehavior.opaque,
           onTap: toggle,
-          child: CheckBox(isOn: ticked, size: size),
+          // The room around the box takes the press too.
+          child: Padding(
+            padding: padding,
+            child: CheckBox(isOn: ticked, size: size),
+          ),
         ),
       ),
     );
@@ -383,7 +414,7 @@ class _TaskRowState extends State<TaskRow> with AutomaticKeepAliveClientMixin {
             behavior: HitTestBehavior.opaque,
             onTap: widget.toggleExpanded,
             child: Padding(
-              padding: const EdgeInsets.only(top: 3, left: 4),
+              padding: const EdgeInsets.only(top: 11, left: 4),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 spacing: 3,
@@ -413,22 +444,22 @@ class _TaskRowState extends State<TaskRow> with AutomaticKeepAliveClientMixin {
   }
 
   Widget _subtaskList(GroveTheme theme, List<TaskItem> subtasks) => Padding(
-    padding: const EdgeInsets.only(left: 25),
+    padding: const EdgeInsets.fromLTRB(27, 0, 8, 8),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
-      spacing: 4,
       children: [
         for (final sub in subtasks)
           GestureDetector(
             behavior: HitTestBehavior.opaque,
-            onSecondaryTapUp: (d) => showGroveMenu(context, d.globalPosition, [
-              MenuLine('Delete Subtask', () => _store.deleteTask(sub.id)),
-            ]),
+            onSecondaryTapUp: (d) => _subtaskMenu(sub, d.globalPosition),
             child: Row(
-              spacing: 6,
               children: [
-                _checkbox(sub, size: 14),
+                _checkbox(
+                  sub,
+                  size: 14,
+                  padding: const EdgeInsets.fromLTRB(10, 6, 6, 6),
+                ),
                 Expanded(
                   child: Text(
                     sub.title,
@@ -443,14 +474,21 @@ class _TaskRowState extends State<TaskRow> with AutomaticKeepAliveClientMixin {
                         ),
                   ),
                 ),
+                _more(
+                  'task-more-${sub.id}',
+                  'More for ${sub.title}',
+                  26,
+                  (at) => _subtaskMenu(sub, at),
+                ),
               ],
             ),
           ),
         Row(
           spacing: 6,
           children: [
-            SizedBox(
-              width: 14,
+            Container(
+              width: 24,
+              padding: const EdgeInsets.only(left: 10),
               child: Icon(Icons.add, size: 12, color: theme.muted),
             ),
             Expanded(
@@ -490,27 +528,32 @@ class _TaskRowState extends State<TaskRow> with AutomaticKeepAliveClientMixin {
     // The part that drags: the check box, the title and the labels.
     final top = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: 8,
       children: [
         _checkbox(
           _task,
           linger: _motionOn,
           on: routine == null ? null : _doneToday,
+          padding: const EdgeInsets.fromLTRB(12, 8, 8, 11),
         ),
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            spacing: 4,
-            children: [
-              _title(theme),
-              if (!_task.isDone) _labels(theme),
-              if (routine != null && !_task.isDone) _routineBar(theme, routine),
-            ],
+          child: Padding(
+            padding: EdgeInsets.only(top: 8, bottom: widget.isExpanded ? 6 : 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              spacing: 4,
+              children: [
+                _title(theme),
+                if (!_task.isDone) _labels(theme),
+                if (routine != null && !_task.isDone)
+                  _routineBar(theme, routine),
+              ],
+            ),
           ),
         ),
         if (subtasks.isNotEmpty || widget.isExpanded)
           _subtaskToggle(theme, subtasks),
+        _more('task-more-${_task.id}', 'More for ${_task.title}', 34, _menu),
       ],
     );
 
@@ -552,23 +595,19 @@ class _TaskRowState extends State<TaskRow> with AutomaticKeepAliveClientMixin {
                     ),
                   ),
                 ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 6,
-                  children: [
-                    _renaming
-                        ? top
-                        : PayloadDrag(
-                            payload: DragPayload.task(_task.id),
-                            label: _task.title,
-                            child: top,
-                          ),
-                    if (widget.isExpanded) _subtaskList(theme, subtasks),
-                  ],
-                ),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _renaming
+                      ? top
+                      : PayloadDrag(
+                          payload: DragPayload.task(_task.id),
+                          label: _task.title,
+                          child: top,
+                        ),
+                  if (widget.isExpanded) _subtaskList(theme, subtasks),
+                ],
               ),
             ],
           ),

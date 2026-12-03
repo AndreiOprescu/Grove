@@ -4,6 +4,7 @@
 // `PlannerKind.month` is the Calendar screen: the same header over the grid
 // of the month.
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
@@ -21,6 +22,7 @@ import '../theme/panel.dart';
 import '../theme/symbols.dart';
 import 'block_subtask_editor.dart';
 import 'day_columns.dart';
+import 'day_marker_buttons.dart';
 import 'planner_dialogs.dart';
 import 'planner_geometry.dart';
 import 'planner_grid.dart';
@@ -624,67 +626,116 @@ class _PlannerViewState extends State<PlannerView> {
             const SizedBox(width: PlannerGeometry.gutterWidth),
             ...dayColumns(box.maxWidth - PlannerGeometry.gutterWidth, [
               for (final day in days)
-                Semantics(
-                  container: true,
-                  excludeSemantics: true,
-                  button: true,
-                  label: NotesRules.longDay(day),
-                  onTap: () => _store.selectedDay = day,
-                  onLongPress: () => _dayMenu(context, day, null),
-                  child: GestureDetector(
-                    key: ValueKey('day-header-${day.string}'),
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => _store.selectedDay = day,
-                    onSecondaryTapUp: (d) =>
-                        _dayMenu(context, day, d.globalPosition),
-                    onLongPressStart: (d) =>
-                        _dayMenu(context, day, d.globalPosition),
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 6),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            NotesRules.weekdayName(day).substring(0, 3),
-                            maxLines: 1,
-                            style: theme
-                                .body(11)
-                                .copyWith(
-                                  color: day == today
-                                      ? theme.accent
-                                      : theme.ink,
-                                ),
-                          ),
-                          Text(
-                            '${day.day}',
-                            maxLines: 1,
-                            style: theme
-                                .body(15, weight: FontWeight.w700)
-                                .copyWith(
-                                  color: day == today
-                                      ? theme.accent
-                                      : theme.ink,
-                                ),
-                          ),
-                          if (weather)
-                            SizedBox(
-                              height: 15,
-                              child: FittedBox(
-                                fit: BoxFit.scaleDown,
-                                child: WeatherLabel(store: _store, day: day),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
+                _dayHeader(theme, day, isToday: day == today, weather: weather),
             ]),
           ],
         ),
       ),
     );
   }
+
+  /// The name of one day, and its sun and moon: at the sides of the name, or
+  /// under it in a narrow column.
+  Widget _dayHeader(
+    GroveTheme theme,
+    DayKey day, {
+    required bool isToday,
+    required bool weather,
+  }) => LayoutBuilder(
+    builder: (context, box) {
+      final name = Semantics(
+        container: true,
+        excludeSemantics: true,
+        button: true,
+        label: NotesRules.longDay(day),
+        onTap: () => _store.selectedDay = day,
+        onLongPress: () => _dayMenu(context, day, null),
+        child: GestureDetector(
+          key: ValueKey('day-header-${day.string}'),
+          behavior: HitTestBehavior.opaque,
+          onTap: () => _store.selectedDay = day,
+          onSecondaryTapUp: (d) => _dayMenu(context, day, d.globalPosition),
+          onLongPressStart: (d) => _dayMenu(context, day, d.globalPosition),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  NotesRules.weekdayName(day).substring(0, 3),
+                  maxLines: 1,
+                  style: theme
+                      .body(11)
+                      .copyWith(color: isToday ? theme.accent : theme.ink),
+                ),
+                Text(
+                  '${day.day}',
+                  maxLines: 1,
+                  style: theme
+                      .body(15, weight: FontWeight.w700)
+                      .copyWith(color: isToday ? theme.accent : theme.ink),
+                ),
+                if (weather)
+                  SizedBox(
+                    height: 15,
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: WeatherLabel(store: _store, day: day),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+      final gap = MediaQuery.textScalerOf(context).scale(40).ceilToDouble();
+      // A wide column is the one of a phone: room for a finger.
+      final side = box.maxWidth >= 200 ? 44.0 : 28.0;
+      final beside = box.maxWidth >= side * 2 + gap;
+      Widget button(DayMarkerKind kind) => DayMarkerButton(
+        store: _store,
+        kind: kind,
+        day: day,
+        width: beside ? side : min(side, box.maxWidth / 2).floorToDouble(),
+        height: beside ? 37 : 26,
+        onSet: (minute) =>
+            _grid.currentState?.scrollToMinute(minute, animated: true),
+      );
+      final wake = button(DayMarkerKind.wake);
+      final sleep = button(DayMarkerKind.sleep);
+      if (!beside) {
+        return Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            name,
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [wake, sleep],
+            ),
+          ],
+        );
+      }
+      return Stack(
+        children: [
+          SizedBox(width: box.maxWidth, child: name),
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                wake,
+                SizedBox(width: gap),
+                sleep,
+              ],
+            ),
+          ),
+        ],
+      );
+    },
+  );
 
   Widget _allDayStrip(GroveTheme theme, List<EventItem> events) =>
       SingleChildScrollView(

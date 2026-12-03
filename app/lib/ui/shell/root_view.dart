@@ -113,7 +113,11 @@ class RootView extends StatelessWidget {
                   ShellLayout.desktop => _desktop(context, width, pane),
                   ShellLayout.phone => _phone(context, pane),
                 },
-                _ToastLayer(text: model.toast, layout: layout),
+                _ToastLayer(
+                  text: model.toast,
+                  layout: layout,
+                  onUndo: model.toastHasUndo ? model.undoToast : null,
+                ),
               ],
             ),
           ),
@@ -325,17 +329,63 @@ class _PhoneBar extends StatelessWidget {
 
 /// A short message at the bottom of the window. Swift: `ToastView`.
 class _ToastLayer extends StatelessWidget {
-  const _ToastLayer({required this.text, required this.layout});
+  const _ToastLayer({
+    required this.text,
+    required this.layout,
+    required this.onUndo,
+  });
 
   final String? text;
   final ShellLayout layout;
 
+  /// The Undo button. No button when null.
+  final VoidCallback? onUndo;
+
+  /// Big enough for a finger: 44 high.
+  Widget _undoButton(GroveTheme theme, VoidCallback onUndo) => Semantics(
+    container: true,
+    button: true,
+    label: 'Undo',
+    onTap: onUndo,
+    excludeSemantics: true,
+    child: MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        key: const ValueKey('toast-undo'),
+        behavior: HitTestBehavior.opaque,
+        onTap: onUndo,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 44, minWidth: 56),
+          child: Center(
+            widthFactor: 1,
+            heightFactor: 1,
+            child: Padding(
+              padding: const EdgeInsets.only(left: 2, right: 18),
+              child: Text(
+                'Undo',
+                style: theme
+                    .body(12, weight: FontWeight.w700)
+                    .copyWith(
+                      color: theme.bg,
+                      decoration: TextDecoration.underline,
+                      decorationColor: theme.bg,
+                    ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final theme = GroveTheme.of(context);
+    final onUndo = this.onUndo;
     final text = this.text;
     final lift = layout == ShellLayout.phone ? ShellRules.phoneNavBar : 0.0;
     return IgnorePointer(
+      ignoring: onUndo == null,
       child: SafeArea(
         child: Align(
           alignment: Alignment.bottomCenter,
@@ -363,17 +413,25 @@ class _ToastLayer extends StatelessWidget {
                           color: theme.ink,
                           shape: const StadiumBorder(),
                         ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 8,
-                          ),
-                          child: Text(
-                            text,
-                            style: theme
-                                .body(12, weight: FontWeight.w600)
-                                .copyWith(color: theme.bg),
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Flexible(
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                child: Text(
+                                  text,
+                                  style: theme
+                                      .body(12, weight: FontWeight.w600)
+                                      .copyWith(color: theme.bg),
+                                ),
+                              ),
+                            ),
+                            if (onUndo != null) _undoButton(theme, onUndo),
+                          ],
                         ),
                       ),
                     ),

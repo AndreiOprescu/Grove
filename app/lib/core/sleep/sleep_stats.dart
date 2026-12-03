@@ -104,8 +104,9 @@ abstract final class SleepStats {
       ReminderPlanner.shifted(WallTime(day: night, minute: 720), by: minutes);
 
   /// A sleep line on [night]; one before 12:00 is after midnight.
-  static WallTime _line(DayKey night, int minute) => WallTime(
-    day: minute < 720 ? night.adding(days: 1) : night,
-    minute: minute,
+  /// 24:00 on [night] is 00:00 on the next day.
+  static WallTime _line(DayKey night, int minute) => ReminderPlanner.shifted(
+    WallTime(day: minute < 720 ? night.adding(days: 1) : night, minute: 0),
+    by: minute,
   );
 }

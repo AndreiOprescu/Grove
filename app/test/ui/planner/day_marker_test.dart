@@ -148,20 +148,20 @@ void main() {
     testWidgets('a line that is in view does not move the grid', (
       tester,
     ) async {
-      final store = plannerStore();
+      final store = plannerStore(now: 8 * 60);
       store.addDayMarker(DayMarkerKind.wake, wednesday.adding(days: -1));
       store.moveDayMarker(
         DayMarkerKind.wake,
         wednesday.adding(days: -1),
-        11 * 60,
+        8 * 60 + 30,
       );
       await pumpPlanner(tester, store);
       final before = gridScroll(tester);
 
-      // The new line takes the time of the day before: 11:00, on the screen.
+      // The new line takes the time of the day before: 08:30, on the screen.
       await pickFromDayMenu(tester, 'Add wake-up line');
 
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 11 * 60);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60 + 30);
       expect(gridScroll(tester), before);
     });
 
@@ -284,10 +284,10 @@ void main() {
   group('a drag of a line', () {
     Future<AppStore> withWake(
       WidgetTester tester, {
-      int at = 9 * 60 + 30,
+      int at = 7 * 60 + 45,
       Size size = desktopSize,
     }) async {
-      final store = plannerStore();
+      final store = plannerStore(now: 8 * 60);
       store.addDayMarker(DayMarkerKind.wake, wednesday);
       store.moveDayMarker(DayMarkerKind.wake, wednesday, at);
       await pumpPlanner(tester, store, size: size);
@@ -296,7 +296,7 @@ void main() {
 
     testWidgets('with the mouse moves it in steps of 15 minutes, and the '
         'time on the label follows', (tester) async {
-      final store = await withWake(tester);
+      final store = await withWake(tester, at: 8 * 60 + 15);
       final from = tester.getCenter(chip(DayMarkerKind.wake));
 
       final gesture = await tester.startGesture(
@@ -304,27 +304,27 @@ void main() {
         kind: PointerDeviceKind.mouse,
       );
       await tester.pump();
-      // 40 points are 37.5 minutes. The line goes to the next step: 10:15.
+      // 40 points are 37.5 minutes. The line goes to the next step: 09:00.
       await gesture.moveTo(from + const Offset(0, 20));
       await tester.pump();
       await gesture.moveTo(from + const Offset(0, 40));
       await tester.pump();
-      expect(shownTime(tester, DayMarkerKind.wake), '10:15');
+      expect(shownTime(tester, DayMarkerKind.wake), '09:00');
       expect(
         tester.getRect(lineOf(DayMarkerKind.wake)).center.dy,
-        pointAt(tester, wednesday, 10 * 60 + 15).dy,
+        pointAt(tester, wednesday, 9 * 60).dy,
       );
       // Nothing is saved before the mouse button is up.
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 9 * 60 + 30);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60 + 15);
 
       await gesture.moveTo(from + const Offset(0, -60));
       await tester.pump();
-      expect(shownTime(tester, DayMarkerKind.wake), '08:30');
+      expect(shownTime(tester, DayMarkerKind.wake), '07:15');
 
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60 + 30);
-      expect(shownTime(tester, DayMarkerKind.wake), '08:30');
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 7 * 60 + 15);
+      expect(shownTime(tester, DayMarkerKind.wake), '07:15');
       expect(store.blocks(DayRange.single(wednesday)), isEmpty);
       expect(gridState(tester).draft, isNull);
       expect(tester.takeException(), isNull);
@@ -342,7 +342,7 @@ void main() {
         const Offset(0, 64),
       );
 
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 10 * 60 + 30);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60 + 45);
       expect(store.blocks(DayRange.single(wednesday)), isEmpty);
       expect(gridState(tester).draft, isNull);
     });
@@ -356,15 +356,15 @@ void main() {
       final gesture = await tester.startGesture(from);
       await tester.pump();
       for (var i = 1; i <= 8; i++) {
-        await gesture.moveTo(from + Offset(0, 12.0 * i));
+        await gesture.moveTo(from + Offset(0, 4.0 * i));
         await tester.pump(const Duration(milliseconds: 16));
         expect(gridScroll(tester), scrolled);
       }
-      expect(shownTime(tester, DayMarkerKind.wake), '11:00');
+      expect(shownTime(tester, DayMarkerKind.wake), '08:15');
       await gesture.up();
       await tester.pumpAndSettle();
 
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 11 * 60);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60 + 15);
       expect(gridScroll(tester), scrolled);
       expect(store.blocks(DayRange.single(wednesday)), isEmpty);
       expect(gridState(tester).draft, isNull);
@@ -372,7 +372,7 @@ void main() {
 
     testWidgets('with a finger that holds first moves it too, and makes no '
         'block', (tester) async {
-      final store = await withWake(tester, at: 12 * 60);
+      final store = await withWake(tester, at: 8 * 60 + 45);
       final scrolled = gridScroll(tester);
 
       await touchDrag(
@@ -381,23 +381,23 @@ void main() {
         const Offset(0, -64),
       );
 
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 11 * 60);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 7 * 60 + 45);
       expect(gridScroll(tester), scrolled);
       expect(store.blocks(DayRange.single(wednesday)), isEmpty);
       expect(gridState(tester).draft, isNull);
     });
 
     testWidgets('over a block does not move the block', (tester) async {
-      final store = plannerStore();
+      final store = plannerStore(now: 8 * 60);
       store.createFromDraft(
         title: 'Deep work',
         day: wednesday,
-        start: 9 * 60,
-        end: 11 * 60,
+        start: 7 * 60 + 30,
+        end: 9 * 60 + 30,
         asEvent: true,
       );
       store.addDayMarker(DayMarkerKind.wake, wednesday);
-      store.moveDayMarker(DayMarkerKind.wake, wednesday, 10 * 60);
+      store.moveDayMarker(DayMarkerKind.wake, wednesday, 8 * 60);
       await pumpPlanner(tester, store);
       final line = tester.getRect(lineOf(DayMarkerKind.wake));
       final selected = store.selection;
@@ -414,34 +414,41 @@ void main() {
         const Offset(0, 32),
       );
 
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 11 * 60);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 9 * 60);
       final block = blockNamed(store, 'Deep work');
-      expect(block.startMinute, 9 * 60);
-      expect(block.endMinute, 11 * 60);
+      expect(block.startMinute, 7 * 60 + 30);
+      expect(block.endMinute, 9 * 60 + 30);
       expect(store.blocks(DayRange.single(wednesday)), hasLength(1));
       expect(store.selection, selected);
     });
 
-    testWidgets('stops at the top and at the bottom of the day', (
-      tester,
-    ) async {
-      final store = await withWake(tester, at: 9 * 60);
+    testWidgets('stops at 07:00 and at 09:00', (tester) async {
+      final store = await withWake(tester, at: 8 * 60);
       await mouseDrag(
         tester,
         tester.getCenter(chip(DayMarkerKind.wake)),
         const Offset(0, -900),
         steps: 30,
       );
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 0);
-      expect(shownTime(tester, DayMarkerKind.wake), '00:00');
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 7 * 60);
+      expect(shownTime(tester, DayMarkerKind.wake), '07:00');
+      await mouseDrag(
+        tester,
+        tester.getCenter(chip(DayMarkerKind.wake)),
+        const Offset(0, 300),
+        steps: 30,
+      );
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 9 * 60);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('near the edge of the screen scrolls the grid, and the line '
-        'goes on', (tester) async {
-      final store = await withWake(tester, at: 13 * 60);
+    testWidgets('near the edge of the screen scrolls the grid, until the '
+        'line is at its last time', (tester) async {
+      final store = plannerStore(now: 17 * 60);
+      store.addDayMarker(DayMarkerKind.sleep, wednesday, at: 22 * 60 + 15);
+      await pumpPlanner(tester, store);
       final scrolled = gridScroll(tester);
-      final from = tester.getCenter(chip(DayMarkerKind.wake));
+      final from = tester.getCenter(chip(DayMarkerKind.sleep));
       final seen = viewport(tester);
 
       final gesture = await tester.startGesture(
@@ -451,22 +458,34 @@ void main() {
       await tester.pump();
       await gesture.moveTo(Offset(from.dx, seen.bottom - 6));
       await tester.pump();
-      // The mouse stays there. The grid scrolls under it.
       for (var i = 0; i < 30; i++) {
         await tester.pump(const Duration(milliseconds: 16));
       }
-      expect(gridScroll(tester), greaterThan(scrolled + 100));
-      await gesture.up();
-      await tester.pumpAndSettle();
-
-      final after = store.dayMarker(DayMarkerKind.wake, wednesday)!;
-      // Farther than the mouse went on the screen.
-      final moved = ((seen.bottom - 6 - from.dy) / hour * 60).round();
-      expect(after, greaterThan(13 * 60 + moved + 60));
-      // The scroll stops with the drag.
+      expect(gridScroll(tester), greaterThan(scrolled));
       final rest = gridScroll(tester);
       await tester.pump(const Duration(milliseconds: 200));
       expect(gridScroll(tester), rest);
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      expect(store.dayMarker(DayMarkerKind.sleep, wednesday), 24 * 60);
+      expect(shownTime(tester, DayMarkerKind.sleep), '24:00');
+    });
+
+    testWidgets('a line of an older version stays until a real drag', (
+      tester,
+    ) async {
+      final store = plannerStore(now: 10 * 60);
+      store.repos.settings.set('planner.wake.${wednesday.string}', '690');
+      await pumpPlanner(tester, store);
+      expect(shownTime(tester, DayMarkerKind.wake), '11:30');
+      final at = tester.getCenter(chip(DayMarkerKind.wake));
+      await mouseDrag(tester, at, const Offset(1, 2), steps: 2);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 690);
+      await tester.tapAt(const Offset(5, 5));
+      await tester.pumpAndSettle();
+      await mouseDrag(tester, at, const Offset(0, 40));
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 9 * 60);
     });
 
     testWidgets('is one undo step', (tester) async {
@@ -476,19 +495,19 @@ void main() {
         tester.getCenter(chip(DayMarkerKind.wake)),
         const Offset(0, 64),
       );
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 10 * 60 + 30);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60 + 45);
       expect(store.undoName, 'Move Wake-up Line');
 
       store.undo();
       await tester.pumpAndSettle();
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 9 * 60 + 30);
-      expect(shownTime(tester, DayMarkerKind.wake), '09:30');
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 7 * 60 + 45);
+      expect(shownTime(tester, DayMarkerKind.wake), '07:45');
       await endToast(tester);
     });
 
     testWidgets('two fingers on a trackpad over a line scroll the grid and '
         'leave the line', (tester) async {
-      final store = await withWake(tester, at: 12 * 60);
+      final store = await withWake(tester, at: 8 * 60);
       final scrolled = gridScroll(tester);
       final at = tester.getCenter(chip(DayMarkerKind.wake));
 
@@ -505,14 +524,14 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(gridScroll(tester), greaterThan(scrolled + 60));
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 12 * 60);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60);
       expect(store.undoName, 'Move Wake-up Line');
     });
 
     testWidgets('the wheel of a mouse over a line scrolls the grid', (
       tester,
     ) async {
-      final store = await withWake(tester, at: 12 * 60);
+      final store = await withWake(tester, at: 8 * 60);
       final scrolled = gridScroll(tester);
       final at = tester.getCenter(chip(DayMarkerKind.wake));
 
@@ -522,20 +541,20 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(gridScroll(tester), scrolled + 80);
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 12 * 60);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60);
     });
 
     testWidgets('a line that goes away under the pointer frees the grid', (
       tester,
     ) async {
-      final store = await withWake(tester, at: 12 * 60);
+      final store = await withWake(tester, at: 8 * 60);
       final from = tester.getCenter(chip(DayMarkerKind.wake));
 
       final gesture = await tester.startGesture(from);
       await tester.pump();
       await gesture.moveTo(from + const Offset(0, 40));
       await tester.pump();
-      expect(shownTime(tester, DayMarkerKind.wake), '12:45');
+      expect(shownTime(tester, DayMarkerKind.wake), '08:45');
       // Another device takes the line off in the middle of the drag.
       store.removeDayMarker(DayMarkerKind.wake, wednesday);
       await tester.pump();
@@ -558,7 +577,7 @@ void main() {
     testWidgets('a block drag that runs does not start a line drag', (
       tester,
     ) async {
-      final store = await withWake(tester, at: 12 * 60);
+      final store = await withWake(tester, at: 8 * 60);
       store.createFromDraft(
         title: 'Deep work',
         day: wednesday,
@@ -588,33 +607,17 @@ void main() {
       await mouse.up();
       await tester.pumpAndSettle();
 
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 12 * 60);
-    });
-
-    testWidgets('the sleep line may go above the wake-up line', (tester) async {
-      final store = await withWake(tester, at: 13 * 60);
-      store.addDayMarker(DayMarkerKind.sleep, wednesday);
-      store.moveDayMarker(DayMarkerKind.sleep, wednesday, 14 * 60);
-      await tester.pumpAndSettle();
-
-      await mouseDrag(
-        tester,
-        tester.getCenter(chip(DayMarkerKind.sleep)),
-        const Offset(0, -128),
-      );
-
-      expect(store.dayMarker(DayMarkerKind.sleep, wednesday), 12 * 60);
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 13 * 60);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60);
     });
   });
 
   group('a line goes away', () {
     Future<AppStore> withBoth(WidgetTester tester) async {
-      final store = plannerStore();
+      final store = plannerStore(now: 8 * 60);
       store.addDayMarker(DayMarkerKind.wake, wednesday);
-      store.moveDayMarker(DayMarkerKind.wake, wednesday, 9 * 60 + 30);
-      store.addDayMarker(DayMarkerKind.sleep, wednesday);
-      store.moveDayMarker(DayMarkerKind.sleep, wednesday, 12 * 60);
+      store.moveDayMarker(DayMarkerKind.wake, wednesday, 8 * 60 + 30);
+      // A line of an older version, on the same screen as the other one.
+      store.repos.settings.set('planner.sleep.${wednesday.string}', '720');
       await pumpPlanner(tester, store);
       return store;
     }
@@ -646,7 +649,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(store.dayMarker(DayMarkerKind.sleep, wednesday), isNull);
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 9 * 60 + 30);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60 + 30);
       // No menu of the grid came up, and no block.
       expect(store.blocks(DayRange.single(wednesday)), isEmpty);
       expect(gridState(tester).draft, isNull);
@@ -659,7 +662,7 @@ void main() {
 
       await mouseDrag(tester, from, const Offset(1, 2), steps: 2);
 
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 9 * 60 + 30);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60 + 30);
       expect(menuLine('Remove wake-up line'), findsOneWidget);
     });
 
@@ -669,7 +672,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 9 * 60 + 30);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60 + 30);
       expect(chip(DayMarkerKind.wake), findsOneWidget);
     });
   });
@@ -681,9 +684,9 @@ void main() {
       expect(chip(DayMarkerKind.wake), findsNothing);
 
       store.addDayMarker(DayMarkerKind.wake, wednesday);
-      store.moveDayMarker(DayMarkerKind.wake, wednesday, 9 * 60 + 15);
+      store.moveDayMarker(DayMarkerKind.wake, wednesday, 8 * 60 + 15);
       await tester.pumpAndSettle();
-      expect(shownTime(tester, DayMarkerKind.wake), '09:15');
+      expect(shownTime(tester, DayMarkerKind.wake), '08:15');
 
       store.undo();
       await tester.pumpAndSettle();
@@ -724,11 +727,11 @@ void main() {
       store.addDayMarker(DayMarkerKind.wake, monday);
       store.moveDayMarker(DayMarkerKind.wake, monday, 9 * 60);
       store.addDayMarker(DayMarkerKind.wake, wednesday);
-      store.moveDayMarker(DayMarkerKind.wake, wednesday, 10 * 60 + 30);
+      store.moveDayMarker(DayMarkerKind.wake, wednesday, 8 * 60 + 30);
       await pumpPlanner(tester, store);
 
       expect(shownTime(tester, DayMarkerKind.wake, monday), '09:00');
-      expect(shownTime(tester, DayMarkerKind.wake), '10:30');
+      expect(shownTime(tester, DayMarkerKind.wake), '08:30');
       expect(chip(DayMarkerKind.wake, wednesday.adding(days: 1)), findsNothing);
       expect(
         tester.getRect(lineOf(DayMarkerKind.wake, monday)).left,
@@ -744,9 +747,9 @@ void main() {
     });
 
     testWidgets('ask for no frame when nothing moves', (tester) async {
-      final store = plannerStore();
+      final store = plannerStore(now: 8 * 60);
       store.addDayMarker(DayMarkerKind.wake, wednesday);
-      store.moveDayMarker(DayMarkerKind.wake, wednesday, 9 * 60 + 30);
+      store.moveDayMarker(DayMarkerKind.wake, wednesday, 7 * 60 + 45);
       store.addDayMarker(DayMarkerKind.sleep, wednesday);
       // The planner alone: the shell has a background of its own.
       await pumpPane(
@@ -770,7 +773,7 @@ void main() {
         tester.getCenter(chip(DayMarkerKind.wake)),
         const Offset(0, 64),
       );
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 10 * 60 + 30);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60 + 45);
       expect(await framesAsked(tester), 0);
     });
 
@@ -779,11 +782,11 @@ void main() {
       final handle = tester.ensureSemantics();
       final store = plannerStore();
       store.addDayMarker(DayMarkerKind.wake, wednesday);
-      store.moveDayMarker(DayMarkerKind.wake, wednesday, 9 * 60 + 30);
+      store.moveDayMarker(DayMarkerKind.wake, wednesday, 8 * 60 + 30);
       await pumpPlanner(tester, store);
 
       final node = tester.getSemantics(find.bySemanticsLabel('Wake up line'));
-      expect(node.value, '09:30');
+      expect(node.value, '08:30');
       void act(SemanticsAction action) => tester.binding.performSemanticsAction(
         SemanticsActionEvent(
           type: action,
@@ -793,10 +796,10 @@ void main() {
       );
       act(SemanticsAction.increase);
       await tester.pumpAndSettle();
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 9 * 60 + 45);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60 + 45);
       act(SemanticsAction.decrease);
       await tester.pumpAndSettle();
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 9 * 60 + 30);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60 + 30);
       handle.dispose();
     });
   });
@@ -883,23 +886,122 @@ void main() {
     });
   });
 
+  group('the sun and the moon next to a date', () {
+    Finder button(DayMarkerKind kind, [DayKey? day]) => find.byKey(
+      ValueKey('day-marker-button-${kind.name}-${(day ?? wednesday).string}'),
+    );
+
+    testWidgets('are on each day of the week, and on Today', (tester) async {
+      final store = plannerStore();
+      await pumpPlanner(tester, store);
+      for (final kind in DayMarkerKind.values) {
+        for (var i = -2; i <= 4; i++) {
+          expect(button(kind, wednesday.adding(days: i)), findsOneWidget);
+        }
+      }
+      store.screen = Screen.today;
+      await tester.pumpAndSettle();
+      expect(button(DayMarkerKind.wake), findsOneWidget);
+      store.showsTomorrow = true;
+      await tester.pumpAndSettle();
+      expect(
+        button(DayMarkerKind.sleep, wednesday.adding(days: 1)),
+        findsOneWidget,
+      );
+    });
+
+    for (final (screen, size) in [
+      (Screen.planner, desktopSize),
+      (Screen.planner, phoneSize),
+      (Screen.today, desktopSize),
+      (Screen.today, phoneSize),
+    ]) {
+      testWidgets('one press sets, changes and removes a line: $screen '
+          '$size', (tester) async {
+        final store = plannerStore()..screen = screen;
+        await pumpPlanner(tester, store, size: size);
+
+        await tester.tap(button(DayMarkerKind.sleep));
+        await tester.pumpAndSettle();
+        expect(find.byType(PopupMenuItem<VoidCallback>), findsNWidgets(10));
+        expect(menuLine('21:45'), findsNothing);
+        expect(menuLine('22:00'), findsOneWidget);
+        await tester.tap(menuLine('24:00'));
+        await tester.pumpAndSettle();
+        expect(store.dayMarker(DayMarkerKind.sleep, wednesday), 24 * 60);
+        expect(store.undoName, 'Add Sleep Line');
+
+        await tester.tap(button(DayMarkerKind.wake));
+        await tester.pumpAndSettle();
+        expect(menuLine('06:45'), findsNothing);
+        expect(menuLine('09:15'), findsNothing);
+        await tester.tap(menuLine('07:30'));
+        await tester.pumpAndSettle();
+        expect(store.dayMarker(DayMarkerKind.wake, wednesday), 7 * 60 + 30);
+        if (screen == Screen.planner) {
+          final y = tester.getCenter(lineOf(DayMarkerKind.wake)).dy;
+          expect(y, greaterThan(viewport(tester).top));
+        }
+
+        await tester.tap(button(DayMarkerKind.wake));
+        await tester.pumpAndSettle();
+        await tester.tap(menuLine('09:00'));
+        await tester.pumpAndSettle();
+        expect(store.dayMarker(DayMarkerKind.wake, wednesday), 9 * 60);
+        expect(store.undoName, 'Move Wake-up Line');
+
+        await tester.tap(button(DayMarkerKind.wake));
+        await tester.pumpAndSettle();
+        await tester.tap(menuLine('Remove wake-up line'));
+        await tester.pumpAndSettle();
+        expect(store.dayMarker(DayMarkerKind.wake, wednesday), isNull);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('a press does not choose the day', (tester) async {
+      final store = plannerStore();
+      await pumpPlanner(tester, store);
+      final before = store.selectedDay;
+      await tester.tap(button(DayMarkerKind.wake, wednesday.adding(days: 2)));
+      await tester.pumpAndSettle();
+      expect(store.selectedDay, before);
+    });
+
+    testWidgets('a screen reader says what they do', (tester) async {
+      final handle = tester.ensureSemantics();
+      final store = plannerStore();
+      store.addDayMarker(DayMarkerKind.wake, wednesday);
+      await pumpPlanner(tester, store);
+      expect(
+        find.bySemanticsLabel('Wake up 07:00, Wednesday 7 October'),
+        findsOneWidget,
+      );
+      expect(
+        find.bySemanticsLabel('Set sleep time, Wednesday 7 October'),
+        findsOneWidget,
+      );
+      handle.dispose();
+    });
+  });
+
   group('a right click on empty time', () {
     testWidgets('adds the wake-up line at the time of the click', (
       tester,
     ) async {
-      final store = plannerStore();
+      final store = plannerStore(now: 8 * 60);
       await pumpPlanner(tester, store);
 
-      await rightClick(tester, pointAt(tester, wednesday, 11 * 60 + 38));
-      expect(menuLine('Add wake-up line at 11:45'), findsOneWidget);
-      expect(menuLine('Add sleep line at 11:45'), findsOneWidget);
-      await tester.tap(menuLine('Add wake-up line at 11:45'));
+      await rightClick(tester, pointAt(tester, wednesday, 8 * 60 + 38));
+      expect(menuLine('Add wake-up line at 08:45'), findsOneWidget);
+      expect(menuLine('Add sleep line at 08:45'), findsNothing);
+      await tester.tap(menuLine('Add wake-up line at 08:45'));
       await tester.pumpAndSettle();
 
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 11 * 60 + 45);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60 + 45);
       expect(store.dayMarker(DayMarkerKind.sleep, wednesday), isNull);
       expect(store.undoName, 'Add Wake-up Line');
-      expect(shownTime(tester, DayMarkerKind.wake), '11:45');
+      expect(shownTime(tester, DayMarkerKind.wake), '08:45');
       // No new block, no block that waits for its title.
       expect(store.blocks(DayRange.single(wednesday)), isEmpty);
       expect(gridState(tester).draft, isNull);
@@ -908,32 +1010,39 @@ void main() {
     testWidgets('acts on the day of the column that was clicked', (
       tester,
     ) async {
-      final store = plannerStore();
+      final store = plannerStore(now: 17 * 60);
       await pumpPlanner(tester, store);
       final thursday = wednesday.adding(days: 1);
 
-      await rightClick(tester, pointAt(tester, thursday, 10 * 60));
-      await tester.tap(menuLine('Add sleep line at 10:00'));
+      await rightClick(tester, pointAt(tester, thursday, 22 * 60 + 30));
+      await tester.tap(menuLine('Add sleep line at 22:30'));
       await tester.pumpAndSettle();
 
-      expect(store.dayMarker(DayMarkerKind.sleep, thursday), 10 * 60);
+      expect(store.dayMarker(DayMarkerKind.sleep, thursday), 22 * 60 + 30);
       expect(store.dayMarker(DayMarkerKind.sleep, wednesday), isNull);
     });
 
     testWidgets('moves a line that is there to the time of the click', (
       tester,
     ) async {
-      final store = plannerStore();
+      final store = plannerStore(now: 8 * 60);
       store.addDayMarker(DayMarkerKind.wake, wednesday);
       await pumpPlanner(tester, store);
 
-      await rightClick(tester, pointAt(tester, wednesday, 12 * 60));
-      expect(menuLine('Add wake-up line at 12:00'), findsNothing);
-      await tester.tap(menuLine('Move wake-up line to 12:00'));
+      await rightClick(tester, pointAt(tester, wednesday, 8 * 60 + 30));
+      expect(menuLine('Add wake-up line at 08:30'), findsNothing);
+      await tester.tap(menuLine('Move wake-up line to 08:30'));
       await tester.pumpAndSettle();
 
-      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 12 * 60);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60 + 30);
       expect(store.undoName, 'Move Wake-up Line');
+    });
+
+    testWidgets('at a time no line may have opens no menu', (tester) async {
+      final store = plannerStore();
+      await pumpPlanner(tester, store);
+      await rightClick(tester, pointAt(tester, wednesday, 12 * 60));
+      expect(find.byType(PopupMenuItem<VoidCallback>), findsNothing);
     });
 
     testWidgets('on a block opens the menu of the block', (tester) async {

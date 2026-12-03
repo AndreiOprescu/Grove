@@ -59,10 +59,10 @@ void main() {
       final s = makeStore();
       s
         ..addDayMarker(wake, monday)
-        ..moveDayMarker(wake, monday, 6 * 60)
+        ..moveDayMarker(wake, monday, 8 * 60)
         ..addDayMarker(wake, tuesday)
-        ..moveDayMarker(wake, tuesday, 6 * 60 + 30);
-      expect(s.addDayMarker(wake, thursday), 6 * 60 + 30);
+        ..moveDayMarker(wake, tuesday, 8 * 60 + 30);
+      expect(s.addDayMarker(wake, thursday), 8 * 60 + 30);
       // The sleep line has its own time. It does not take the wake-up time.
       expect(s.addDayMarker(sleep, thursday), 23 * 60);
     });
@@ -74,8 +74,8 @@ void main() {
         ..addDayMarker(sleep, thursday)
         ..moveDayMarker(sleep, thursday, 22 * 60 + 15)
         ..addDayMarker(sleep, wednesday)
-        ..moveDayMarker(sleep, wednesday, 21 * 60);
-      expect(s.addDayMarker(sleep, monday), 21 * 60);
+        ..moveDayMarker(sleep, wednesday, 22 * 60);
+      expect(s.addDayMarker(sleep, monday), 22 * 60);
     });
 
     test('adding a line that is there changes nothing', () {
@@ -93,7 +93,7 @@ void main() {
       final s = makeStore();
       s
         ..addDayMarker(wake, tuesday)
-        ..moveDayMarker(wake, tuesday, 6 * 60);
+        ..moveDayMarker(wake, tuesday, 8 * 60);
       expect(s.addDayMarker(wake, wednesday, at: 7 * 60 + 38), 7 * 60 + 45);
       expect(s.dayMarker(wake, wednesday), 7 * 60 + 45);
       expect(s.undoName, 'Add Wake-up Line');
@@ -119,36 +119,55 @@ void main() {
         ..addDayMarker(wake, wednesday)
         ..addDayMarker(sleep, wednesday)
         ..addDayMarker(wake, thursday)
-        ..moveDayMarker(wake, wednesday, 6 * 60 + 45);
+        ..moveDayMarker(wake, wednesday, 7 * 60 + 45);
       expect(lines(s), [
-        '2026-10-07 wake 405',
+        '2026-10-07 wake 465',
         '2026-10-07 sleep 1380',
         '2026-10-08 wake 420',
       ]);
     });
 
-    test('a time snaps to 15 minutes and stays in the day', () {
+    test('a time snaps to 15 minutes and stays in 07:00 to 09:00', () {
       final s = makeStore();
       s.addDayMarker(wake, wednesday);
-      s.moveDayMarker(wake, wednesday, 6 * 60 + 52);
-      expect(s.dayMarker(wake, wednesday), 6 * 60 + 45);
-      s.moveDayMarker(wake, wednesday, 6 * 60 + 53);
-      expect(s.dayMarker(wake, wednesday), 7 * 60);
+      s.moveDayMarker(wake, wednesday, 7 * 60 + 52);
+      expect(s.dayMarker(wake, wednesday), 7 * 60 + 45);
+      s.moveDayMarker(wake, wednesday, 7 * 60 + 53);
+      expect(s.dayMarker(wake, wednesday), 8 * 60);
       s.moveDayMarker(wake, wednesday, -200);
-      expect(s.dayMarker(wake, wednesday), 0);
+      expect(s.dayMarker(wake, wednesday), 7 * 60);
       s.moveDayMarker(wake, wednesday, 5000);
-      expect(s.dayMarker(wake, wednesday), 23 * 60 + 45);
+      expect(s.dayMarker(wake, wednesday), 9 * 60);
     });
 
-    test('the two lines have no order: sleep can be above wake-up', () {
+    test('a sleep line is from 22:00 to 24:00, both ends too', () {
       final s = makeStore();
-      s
-        ..addDayMarker(wake, wednesday)
-        ..addDayMarker(sleep, wednesday)
-        // To bed at 00:30, after midnight: the top of the day.
-        ..moveDayMarker(sleep, wednesday, 30);
-      expect(s.dayMarker(sleep, wednesday), 30);
-      expect(s.dayMarker(wake, wednesday), 7 * 60);
+      expect(s.addDayMarker(sleep, wednesday, at: 60), 22 * 60);
+      s.moveDayMarker(sleep, wednesday, 24 * 60);
+      expect(s.dayMarker(sleep, wednesday), 24 * 60);
+      s.moveDayMarker(sleep, wednesday, 21 * 60);
+      expect(s.dayMarker(sleep, wednesday), 22 * 60);
+      expect(DayMarkerRules.choices(sleep), hasLength(9));
+      expect(DayMarkerRules.choices(wake).first, 7 * 60);
+      expect(DayMarkerRules.choices(wake).last, 9 * 60);
+    });
+
+    test('a line of an older version keeps its time, a new one does not '
+        'copy it', () {
+      final s = makeStore();
+      s.repos.settings.set('planner.wake.2026-10-06', '300');
+      expect(s.dayMarker(wake, tuesday), 300);
+      expect(s.addDayMarker(wake, wednesday), 7 * 60);
+      expect(s.dayMarker(wake, tuesday), 300);
+    });
+
+    test('set adds the line, then moves it: one step each', () {
+      final s = makeStore();
+      s.setDayMarker(wake, wednesday, 8 * 60);
+      expect(s.undoName, 'Add Wake-up Line');
+      s.setDayMarker(wake, wednesday, 9 * 60);
+      expect(s.undoName, 'Move Wake-up Line');
+      expect(s.undoStack.length, 2);
     });
 
     test('a line does not move or block a task', () {
@@ -170,7 +189,7 @@ void main() {
         ..addDayMarker(wake, wednesday)
         ..moveDayMarker(wake, wednesday, 7 * 60 + 30)
         ..addDayMarker(sleep, wednesday)
-        ..moveDayMarker(sleep, wednesday, 7 * 60 + 15);
+        ..moveDayMarker(sleep, wednesday, 22 * 60);
       expect(blocks(), before);
       expect(s.plannedMinutes(wednesday), planned);
     });
@@ -221,7 +240,7 @@ void main() {
       s.repos.settings.set('planner.wake.2026-10-07', 'soon');
       s.repos.settings.set('planner.sleep.2026-10-07', '99999');
       s.repos.settings.set('planner.wake.someday', '300');
-      expect(lines(s), ['2026-10-07 sleep 1425']);
+      expect(lines(s), ['2026-10-07 sleep 1440']);
       expect(s.dayMarker(wake, wednesday), isNull);
     });
   });
@@ -231,14 +250,14 @@ void main() {
       final s = makeStore();
       s.addDayMarker(wake, wednesday);
       expect(s.undoName, 'Add Wake-up Line');
-      s.moveDayMarker(wake, wednesday, 6 * 60);
+      s.moveDayMarker(wake, wednesday, 8 * 60);
       expect(s.undoName, 'Move Wake-up Line');
       s.removeDayMarker(wake, wednesday);
       expect(s.undoName, 'Remove Wake-up Line');
       expect(s.undoStack.length, 3);
 
       s.undo();
-      expect(s.dayMarker(wake, wednesday), 6 * 60);
+      expect(s.dayMarker(wake, wednesday), 8 * 60);
       s.undo();
       expect(s.dayMarker(wake, wednesday), 7 * 60);
       s.undo();
@@ -248,7 +267,7 @@ void main() {
       s.redo();
       expect(s.dayMarker(wake, wednesday), 7 * 60);
       s.redo();
-      expect(s.dayMarker(wake, wednesday), 6 * 60);
+      expect(s.dayMarker(wake, wednesday), 8 * 60);
       s.redo();
       expect(s.dayMarker(wake, wednesday), isNull);
     });
@@ -283,11 +302,11 @@ void main() {
       final s = makeStore();
       s
         ..addDayMarker(wake, wednesday)
-        ..moveDayMarker(wake, wednesday, 6 * 60)
-        ..moveDayMarker(wake, wednesday, 5 * 60);
+        ..moveDayMarker(wake, wednesday, 8 * 60)
+        ..moveDayMarker(wake, wednesday, 9 * 60);
       expect(s.undoStack.length, 3);
       s.undo();
-      expect(s.dayMarker(wake, wednesday), 6 * 60);
+      expect(s.dayMarker(wake, wednesday), 8 * 60);
     });
   });
 
@@ -297,7 +316,7 @@ void main() {
       final first = openStore(dir);
       first
         ..addDayMarker(wake, wednesday)
-        ..moveDayMarker(wake, wednesday, 6 * 60 + 15)
+        ..moveDayMarker(wake, wednesday, 8 * 60 + 15)
         ..addDayMarker(sleep, wednesday)
         ..moveDayMarker(sleep, wednesday, 22 * 60 + 30)
         ..addDayMarker(wake, thursday)
@@ -310,9 +329,9 @@ void main() {
       addTearDown(second.repos.db.close);
       // Thursday took the wake-up time of Wednesday when it was added.
       expect(lines(second), [
-        '2026-10-07 wake 375',
+        '2026-10-07 wake 495',
         '2026-10-07 sleep 1350',
-        '2026-10-08 wake 375',
+        '2026-10-08 wake 495',
       ]);
     });
 
@@ -320,12 +339,12 @@ void main() {
       final a = makeStore();
       a
         ..addDayMarker(wake, wednesday)
-        ..moveDayMarker(wake, wednesday, 6 * 60 + 15)
+        ..moveDayMarker(wake, wednesday, 8 * 60 + 15)
         ..addDayMarker(sleep, wednesday);
       final b = makeStore();
       b.addDayMarker(wake, monday);
       b.importData(a.exportData());
-      expect(lines(b), ['2026-10-07 wake 375', '2026-10-07 sleep 1380']);
+      expect(lines(b), ['2026-10-07 wake 495', '2026-10-07 sleep 1380']);
     });
   });
 
@@ -346,15 +365,15 @@ void main() {
       // The screens of the other device draw again.
       expect(b.store.revision, greaterThan(seen));
 
-      b.store.moveDayMarker(wake, wednesday, 6 * 60 + 30);
+      b.store.moveDayMarker(wake, wednesday, 8 * 60 + 30);
       await b.store.syncNow();
       await a.store.syncNow();
-      expect(a.store.dayMarker(wake, wednesday), 6 * 60 + 30);
+      expect(a.store.dayMarker(wake, wednesday), 8 * 60 + 30);
 
       a.store.removeDayMarker(sleep, wednesday);
       await a.store.syncNow();
       await b.store.syncNow();
-      expect(lines(b.store), ['2026-10-07 wake 390']);
+      expect(lines(b.store), ['2026-10-07 wake 510']);
     });
 
     test('wake-up moved on one device and sleep on the other: both moves '
@@ -369,12 +388,12 @@ void main() {
       await a.store.syncNow();
       await b.store.syncNow();
 
-      a.store.moveDayMarker(wake, wednesday, 6 * 60);
+      a.store.moveDayMarker(wake, wednesday, 8 * 60);
       b.store.moveDayMarker(sleep, wednesday, 22 * 60);
       await a.store.syncNow();
       await b.store.syncNow();
       await a.store.syncNow();
-      const both = ['2026-10-07 wake 360', '2026-10-07 sleep 1320'];
+      const both = ['2026-10-07 wake 480', '2026-10-07 sleep 1320'];
       expect(lines(a.store), both);
       expect(lines(b.store), both);
     });

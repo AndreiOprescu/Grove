@@ -317,6 +317,8 @@ void main() {
       expect(graph.contains(book), isFalse);
       expect(graph.parentsOf(child), [graph.rootId]);
       expect(byKey('square-sheet'), findsOneWidget);
+      // The message with the Undo button goes away.
+      await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('the root has no delete and no wait', (tester) async {
@@ -430,6 +432,8 @@ void main() {
       await tapSquare(tester, GoalSquare.rootIdOf(goal.id));
       await press(tester, LogicalKeyboardKey.backspace);
       expect(store.goalGraph(goal.id)!.stepCount, 1);
+      // The message with the Undo button goes away.
+      await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('Escape ends the link, then the selection', (tester) async {

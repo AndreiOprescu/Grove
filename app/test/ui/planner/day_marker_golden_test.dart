@@ -37,10 +37,13 @@ AppStore _morning({ThemeId theme = ThemeId.grove, bool dark = false}) {
     );
   line(store, DayMarkerKind.wake, wednesday.adding(days: -2), 8 * 60);
   line(store, DayMarkerKind.wake, wednesday, 7 * 60 + 45);
-  line(store, DayMarkerKind.wake, wednesday.adding(days: 1), 9 * 60 + 15);
-  // A late morning after a night shift.
-  line(store, DayMarkerKind.sleep, wednesday.adding(days: 3), 9 * 60 + 30);
-  line(store, DayMarkerKind.wake, wednesday.adding(days: 3), 12 * 60 + 15);
+  line(store, DayMarkerKind.wake, wednesday.adding(days: 1), 8 * 60 + 45);
+  // A late line of an older version.
+  store.repos.settings.set(
+    'planner.wake.${wednesday.adding(days: 3).string}',
+    '735',
+  );
+  line(store, DayMarkerKind.sleep, wednesday.adding(days: 3), 22 * 60 + 30);
   store.selection = {};
   return store;
 }
@@ -91,8 +94,7 @@ void main() {
         end: 22 * 60 + 45,
         asEvent: false,
       );
-      // A day after a night shift.
-      line(store, DayMarkerKind.wake, wednesday, 15 * 60 + 30);
+      line(store, DayMarkerKind.wake, wednesday, 8 * 60);
       line(store, DayMarkerKind.sleep, wednesday, 23 * 60);
       store.selection = {};
       await pumpPlanner(tester, store, size: phoneSize);
@@ -109,18 +111,17 @@ void main() {
   testWidgets('day lines on Today, one in a drag', (tester) async {
     await withRealShadows(() async {
       final store = plannerStore(now: 8 * 60 + 20)..screen = Screen.today;
-      line(store, DayMarkerKind.wake, wednesday, 7 * 60 + 45);
-      line(store, DayMarkerKind.sleep, wednesday, 11 * 60);
+      line(store, DayMarkerKind.wake, wednesday, 8 * 60 + 15);
       await pumpPlanner(tester, store);
       final from = tester.getCenter(
-        find.byKey(ValueKey('day-marker-sleep-${wednesday.string}')),
+        find.byKey(ValueKey('day-marker-wake-${wednesday.string}')),
       );
       final gesture = await tester.startGesture(
         from,
         kind: PointerDeviceKind.mouse,
       );
       await tester.pump();
-      await gesture.moveTo(from + const Offset(0, 48));
+      await gesture.moveTo(from + const Offset(0, 32));
       await tester.pump();
 
       expect(textOffPixels(tester, within: layer), isEmpty);
@@ -130,7 +131,7 @@ void main() {
       );
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(store.dayMarker(DayMarkerKind.sleep, wednesday), 11 * 60 + 45);
+      expect(store.dayMarker(DayMarkerKind.wake, wednesday), 8 * 60 + 45);
     });
   });
 }

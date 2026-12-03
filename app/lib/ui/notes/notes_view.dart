@@ -341,8 +341,9 @@ class _NotesListState extends State<NotesList> {
             ],
           ),
         ),
-        // Without the sidebar, the menu of a notebook is here.
-        if (book != null && !widget.sidebar)
+        // The menu of the open notebook. A right click in the sidebar opens
+        // the same one.
+        if (book != null)
           Builder(
             builder: (context) => IconTap(
               key: const ValueKey('notes-notebook-menu'),

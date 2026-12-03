@@ -334,6 +334,8 @@ void main() {
       expect(names(store, id), ['Two']);
       expect(store.undoName, 'Delete Subtask');
       expect(find.bySemanticsLabel('Mark One as done'), findsNothing);
+      // The message with the Undo button goes away.
+      await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('"Done" closes the window and tells the store', (tester) async {
@@ -373,6 +375,8 @@ void main() {
 
       expect(editor, findsNothing);
       expect(store.editingBlockSubtasks, isNull);
+      // The message with the Undo button goes away.
+      await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('the window fits on a phone', (tester) async {
@@ -560,6 +564,8 @@ void main() {
       expect(store.undoName, 'Delete Subtask');
       expect(find.bySemanticsLabel('Mark Chapter 1 as done'), findsNothing);
       expect(tester.takeException(), isNull);
+      // The message with the Undo button goes away.
+      await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('"From the goal" has the open subtasks of the goal that are '

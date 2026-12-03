@@ -166,6 +166,8 @@ void main() {
       expect(rowFinder('bank').hitTestable(), findsOneWidget);
       await endToast(tester);
       expect(tester.takeException(), isNull);
+      // The message with the Undo button goes away.
+      await tester.pump(const Duration(seconds: 6));
     });
   });
 

@@ -1164,6 +1164,8 @@ void main() {
       await answer(tester, 'This event only');
       expect(store.blocks(DayRange.single(monday)), isEmpty);
       expect(standup(store, nextMonday), (660, 720));
+      // The message with the Undo button goes away.
+      await tester.pump(const Duration(seconds: 6));
     });
 
     testWidgets('"Duration" in the menu asks with the word "Change"', (
